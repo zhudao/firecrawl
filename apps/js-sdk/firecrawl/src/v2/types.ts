@@ -1,4 +1,4 @@
-import type { ZodTypeAny } from "zod";
+import type { AnyZodSchema } from "../utils/zodSchemaToJson";
 // Public types for Firecrawl JS/TS SDK v2 (camelCase only)
 
 export type FormatString =
@@ -30,7 +30,7 @@ export interface Format {
 export interface JsonFormat extends Format {
   type: "json";
   prompt?: string;
-  schema?: Record<string, unknown> | ZodTypeAny;
+  schema?: Record<string, unknown> | AnyZodSchema;
   /** @deprecated Use the top-level `checkPromptInjection` scrape option. */
   checkPromptInjection?: boolean;
 }
@@ -50,7 +50,7 @@ export interface ChangeTrackingFormat extends Format {
    * auto-converted to JSON Schema by the SDK before being sent — see
    * `utils/validation.ts`.
    */
-  schema?: Record<string, unknown> | ZodTypeAny;
+  schema?: Record<string, unknown> | AnyZodSchema;
   prompt?: string;
   tag?: string;
 }
@@ -1126,7 +1126,9 @@ export interface CategoryOption {
 
 export interface SearchRequest {
   query: string;
-  /** Enable or disable automatic supplemental structured enrichment (`data.additionalResults`). */
+  /** `instant` (default) is the standard rate; `ultra` also calls paid sources, up to 20 credits a search. */
+  lane?: "instant" | "ultra";
+  /** @deprecated Use `lane`. */
   enrichment?: boolean;
   /** Include domain-matched tools in tools alongside semantic matches. */
   domainTools?: boolean;
