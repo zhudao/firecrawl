@@ -35,11 +35,24 @@ export interface JsonFormat extends Format {
   checkPromptInjection?: boolean;
 }
 
+export type ScreenshotImageFormat = "png" | "jpeg" | "webp";
+
+export interface ScreenshotClip {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface ScreenshotFormat {
   type: "screenshot";
   fullPage?: boolean;
   quality?: number;
   viewport?: Viewport | { width: number; height: number };
+  selector?: string;
+  clip?: ScreenshotClip;
+  format?: ScreenshotImageFormat;
+  settleAnimations?: boolean;
 }
 
 export interface ChangeTrackingFormat extends Format {
@@ -83,6 +96,19 @@ export interface QuestionFormat {
   question: string;
 }
 
+export interface NetworkFormat {
+  type: "network";
+  urls: string[];
+}
+
+export interface NetworkResponse {
+  url: string;
+  status: number;
+  contentType?: string;
+  body: string;
+  encoding: "utf8" | "base64";
+}
+
 export interface HighlightsFormat {
   type: "highlights";
   query: string;
@@ -105,7 +131,10 @@ export type FormatOption =
   | VideoFormat
   | QuestionFormat
   | HighlightsFormat
-  | QueryFormat;
+  | QueryFormat
+  | NetworkFormat;
+
+export type SearchFormatOption = Exclude<FormatOption, NetworkFormat>;
 
 export type ParseFormatString = Exclude<
   FormatString,
@@ -141,6 +170,10 @@ export interface ScreenshotAction {
   fullPage?: boolean;
   quality?: number;
   viewport?: Viewport | { width: number; height: number };
+  selector?: string;
+  clip?: ScreenshotClip;
+  format?: ScreenshotImageFormat;
+  settleAnimations?: boolean;
 }
 
 export interface ClickAction {
@@ -268,6 +301,15 @@ export interface PdfPageBlocks {
   items: PdfBlockItem[];
 }
 
+export interface Viewport {
+  width: number;
+  height: number;
+}
+
+export type ColorScheme = "light" | "dark";
+
+export type IncludeFrames = "auto" | boolean;
+
 export interface ScrapeOptions {
   formats?: FormatOption[];
   headers?: Record<string, string>;
@@ -275,8 +317,13 @@ export interface ScrapeOptions {
   excludeTags?: string[];
   onlyMainContent?: boolean;
   timeout?: number;
-  waitFor?: number;
+  waitFor?: number | string;
   mobile?: boolean;
+  viewport?: Viewport;
+  colorScheme?: ColorScheme;
+  dismissCookies?: boolean;
+  dismissPopups?: boolean;
+  includeFrames?: IncludeFrames;
   parsers?: Array<string | PDFParser | ImageParser>;
   actions?: ActionOption[];
   location?: LocationConfig;
@@ -387,6 +434,11 @@ export type ParseOptions = Omit<
   | "formats"
   | "waitFor"
   | "mobile"
+  | "viewport"
+  | "colorScheme"
+  | "dismissCookies"
+  | "dismissPopups"
+  | "includeFrames"
   | "actions"
   | "location"
   | "maxAge"
@@ -755,6 +807,7 @@ export interface Document {
     values: string[];
   }>;
   actions?: Record<string, unknown>;
+  network?: NetworkResponse[];
   answer?: string;
   highlights?: string;
   warning?: string;
@@ -1164,7 +1217,9 @@ export interface SearchRequest {
   timeout?: number; // ms
   /** Generate query-relevant highlights for search results. Defaults to true. */
   highlights?: boolean;
-  scrapeOptions?: Omit<ScrapeOptions, "toolDetail">;
+  scrapeOptions?: Omit<ScrapeOptions, "toolDetail" | "formats"> & {
+    formats?: SearchFormatOption[];
+  };
   /**
    * Enterprise search options. Use `["zdr"]` for end-to-end Zero Data
    * Retention or `["anon"]` for anonymized search. Must be enabled for
